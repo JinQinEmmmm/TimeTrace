@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>时迹 TimeTrace · 安卓存储管家 — 功能与界面设计文档</title>
+<style>
+  :root{
+    --bg:#f4f6fb; --card:#ffffff; --ink:#111827; --sub:#6b7280; --line:#e5e7eb;
+    --primary:#3d6bff; --primary-soft:#e8eeff; --green:#16a36a; --green-soft:#e2f6ec;
+    --amber:#f59e0b; --amber-soft:#fef3d9; --red:#e5484d; --red-soft:#fde8e8;
+    --violet:#7c5cff; --violet-soft:#efeaff; --cyan:#0ea5b7; --cyan-soft:#dff6f9;
+    --radius:18px;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif;line-height:1.7;}
+  .wrap{max-width:1180px;margin:0 auto;padding:32px 24px 80px;}
+  header.hero{background:linear-gradient(135deg,#2743c7 0%,#3d6bff 45%,#3bb6ff 100%);color:#fff;border-radius:26px;padding:38px 40px;position:relative;overflow:hidden;}
+  header.hero::after{content:"";position:absolute;right:-80px;top:-80px;width:320px;height:320px;border-radius:50%;background:rgba(255,255,255,.12);}
+  header.hero .tag{display:inline-block;font-size:12px;letter-spacing:2px;background:rgba(255,255,255,.18);padding:4px 12px;border-radius:99px;margin-bottom:14px;}
+  header.hero h1{margin:0 0 8px;font-size:32px;letter-spacing:1px;}
+  header.hero p{margin:0;opacity:.92;font-size:15px;max-width:720px;}
+  .meta{display:flex;gap:24px;flex-wrap:wrap;margin-top:20px;font-size:13px;opacity:.9;}
+  nav.toc{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0 8px;}
+  nav.toc a{text-decoration:none;color:#374151;background:#fff;border:1px solid var(--line);padding:7px 16px;border-radius:99px;font-size:13px;transition:.15s;}
+  nav.toc a:hover{background:var(--primary);color:#fff;border-color:var(--primary);}
+  section{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:28px 32px;margin-top:22px;}
+  section h2{margin:0 0 6px;font-size:20px;display:flex;align-items:center;gap:10px;}
+  section h2 .num{display:inline-flex;width:28px;height:28px;border-radius:9px;background:var(--primary-soft);color:var(--primary);align-items:center;justify-content:center;font-size:14px;font-weight:700;}
+  section h3{font-size:15px;margin:22px 0 8px;color:#1f2937;}
+  .lead{color:var(--sub);font-size:14px;margin:0 0 14px;}
+  table{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:8px;}
+  th{text-align:left;background:#f8fafc;color:#475569;font-weight:600;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap;}
+  td{padding:10px 12px;border-bottom:1px solid #f0f2f6;vertical-align:top;}
+  tr:last-child td{border-bottom:none;}
+  .pill{display:inline-block;font-size:11.5px;padding:2px 9px;border-radius:99px;font-weight:600;white-space:nowrap;}
+  .p0{background:var(--green-soft);color:#0f7a4f;}
+  .p1{background:var(--amber-soft);color:#a16207;}
+  .p2{background:#eef2f7;color:#64748b;}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+  @media(max-width:860px){.grid2{grid-template-columns:1fr;}}
+  .note{background:#f8fafc;border-left:3px solid var(--primary);padding:12px 16px;border-radius:0 10px 10px 0;font-size:13.5px;color:#334155;margin-top:14px;}
+  .warn{background:#fffaf0;border-left:3px solid var(--amber);padding:12px 16px;border-radius:0 10px 10px 0;font-size:13.5px;color:#7c5a12;margin-top:14px;}
+
+  /* ---------- 原型区 ---------- */
+  .proto{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start;margin-top:16px;}
+  .phone-col{flex:0 0 auto;}
+  .phone{width:372px;height:768px;background:#0b1220;border-radius:44px;padding:10px;box-shadow:0 24px 60px -18px rgba(15,23,42,.45),0 0 0 1px #1f2937;position:relative;}
+  .screen{width:100%;height:100%;background:#f5f7fb;border-radius:35px;overflow:hidden;display:flex;flex-direction:column;position:relative;}
+  .statusbar{height:30px;display:flex;justify-content:space-between;align-items:center;padding:0 20px;font-size:11px;font-weight:600;color:#111827;flex:0 0 auto;}
+  .appbar{padding:6px 18px 10px;display:flex;align-items:center;justify-content:space-between;flex:0 0 auto;}
+  .appbar .title{font-size:19px;font-weight:700;}
+  .appbar .title small{display:block;font-size:11px;font-weight:400;color:var(--sub);}
+  .appbar .acts{display:flex;gap:6px;}
+  .icon-btn{width:34px;height:34px;border-radius:12px;background:#fff;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:15px;cursor:pointer;color:#374151;}
+  .icon-btn:hover{background:var(--primary-soft);}
+  .body{flex:1;overflow-y:auto;padding:2px 16px 14px;scrollbar-width:thin;}
+  .body::-webkit-scrollbar{width:4px;}
+  .body::-webkit-scrollbar-thumb{background:#d3dae6;border-radius:4px;}
+  .bottombar{flex:0 0 auto;height:62px;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:space-around;align-items:center;padding-bottom:6px;}
+  .nav-item{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10.5px;color:#8a94a6;cursor:pointer;width:64px;padding:6px 0;border-radius:12px;}
+  .nav-item .ic{font-size:17px;line-height:1;filter:grayscale(1);opacity:.65;}
+  .nav-item.active{color:var(--primary);font-weight:600;}
+  .nav-item.active .ic{filter:none;opacity:1;}
+
+  .storage-card{background:linear-gradient(135deg,#2b47c9,#3d6bff 60%,#3bb6ff);border-radius:18px;padding:14px 16px;color:#fff;margin:6px 0 12px;}
+  .storage-card .row1{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;opacity:.92;}
+  .storage-card .big{font-size:23px;font-weight:700;letter-spacing:.5px;margin:2px 0 8px;}
+  .storage-card .big small{font-size:12px;font-weight:400;opacity:.8;}
+  .bar{height:7px;border-radius:99px;background:rgba(255,255,255,.25);overflow:hidden;display:flex;}
+  .bar i{display:block;height:100%;}
+  .storage-card .legend{display:flex;gap:12px;font-size:10.5px;margin-top:8px;opacity:.9;}
+  .storage-card .legend b{display:inline-block;width:7px;height:7px;border-radius:2px;margin-right:4px;}
+
+  .search{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:13px;padding:9px 12px;font-size:13px;color:#9aa3b2;margin-bottom:10px;}
+  .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none;}
+  .chips::-webkit-scrollbar{display:none;}
+  .chip{flex:0 0 auto;font-size:11.5px;padding:5px 12px;border-radius:99px;background:#fff;border:1px solid var(--line);color:#4b5563;cursor:pointer;}
+  .chip.active{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:600;}
+
+  .group-title{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;color:#475569;margin:14px 2px 6px;}
+  .group-title span{font-weight:400;color:#94a3b8;font-size:11px;}
+  .file{display:flex;align-items:center;gap:11px;background:#fff;border:1px solid #edf0f6;border-radius:14px;padding:10px 11px;margin-bottom:7px;cursor:pointer;transition:.12s;position:relative;}
+  .file:hover{border-color:#c9d5f8;box-shadow:0 4px 14px -8px rgba(61,107,255,.35);}
+  .file.sel{background:#eef3ff;border-color:var(--primary);}
+  .ficon{width:38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex:0 0 auto;letter-spacing:-.5px;}
+  .fmeta{flex:1;min-width:0;}
+  .fname{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .fsub{font-size:11px;color:#8a94a6;margin-top:1px;display:flex;gap:6px;align-items:center;white-space:nowrap;overflow:hidden;}
+  .fsub .src{background:#f1f4f9;border-radius:5px;padding:0 5px;font-size:10px;color:#5b6678;}
+  .fcheck{width:19px;height:19px;border-radius:50%;border:1.5px solid #cbd5e1;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-size:11px;color:#fff;}
+  .file.sel .fcheck{background:var(--primary);border-color:var(--primary);}
+  .selbar{position:absolute;left:12px;right:12px;bottom:74px;background:#111827;color:#fff;border-radius:16px;padding:9px 14px;display:none;align-items:center;justify-content:space-between;font-size:12.5px;box-shadow:0 10px 30px -8px rgba(0,0,0,.5);z-index:5;}
+  .selbar.show{display:flex;}
+  .selbar .del{background:var(--red);border:none;color:#fff;font-size:12px;padding:6px 13px;border-radius:9px;font-weight:600;cursor:pointer;}
+  .selbar .zip{background:var(--primary);border:none;color:#fff;font-size:12px;padding:6px 13px;border-radius:9px;font-weight:600;cursor:pointer;margin-right:6px;}
+  .selbar .cancel{color:#cbd5e1;margin-left:10px;cursor:pointer;}
+
+  .cat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px;}
+  .cat-card{background:#fff;border:1px solid #edf0f6;border-radius:16px;padding:13px;cursor:pointer;transition:.12s;}
+  .cat-card:hover{border-color:#c9d5f8;transform:translateY(-1px);}
+  .cat-card .ic{width:36px;height:36px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;margin-bottom:8px;}
+  .cat-card .nm{font-size:13px;font-weight:700;}
+  .cat-card .ct{font-size:11px;color:#8a94a6;margin-top:1px;}
+
+  .ram-card{background:#fff;border:1px solid #edf0f6;border-radius:16px;padding:14px;margin-top:12px;}
+  .ram-card .hd{display:flex;justify-content:space-between;font-size:12.5px;font-weight:600;}
+  .ram-card .hd small{font-weight:400;color:#8a94a6;}
+  .ram-bar{height:8px;background:#eef2f7;border-radius:99px;overflow:hidden;margin:9px 0 6px;display:flex;}
+  .ram-bar i{display:block;height:100%;}
+  .ram-card .sub{font-size:11px;color:#8a94a6;display:flex;gap:12px;}
+
+  .sec-h{font-size:13px;font-weight:700;margin:16px 2px 8px;display:flex;justify-content:space-between;align-items:center;}
+  .sec-h span{font-size:11px;color:var(--primary);font-weight:600;cursor:pointer;}
+  .dir-row{display:flex;align-items:center;gap:10px;margin-bottom:9px;}
+  .dir-row .dn{width:78px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .dir-row .db{flex:1;height:7px;background:#eef2f7;border-radius:99px;overflow:hidden;}
+  .dir-row .db i{display:block;height:100%;border-radius:99px;background:var(--primary);}
+  .dir-row .dv{width:56px;text-align:right;font-size:11px;color:#64748b;}
+
+  .tool{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #edf0f6;border-radius:15px;padding:13px 14px;margin-bottom:9px;cursor:pointer;}
+  .tool:hover{border-color:#c9d5f8;}
+  .tool .tic{width:38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:16px;flex:0 0 auto;}
+  .tool .tt{flex:1;}
+  .tool .tt b{display:block;font-size:13px;}
+  .tool .tt small{font-size:11px;color:#8a94a6;}
+  .tool .arrow{color:#cbd5e1;font-size:16px;}
+
+  .sheet-mask{position:absolute;inset:0;background:rgba(15,23,42,.45);display:none;align-items:flex-end;z-index:20;border-radius:35px;}
+  .sheet-mask.show{display:flex;}
+  .sheet{width:100%;background:#fff;border-radius:24px 24px 35px 35px;padding:18px 20px 22px;}
+  .sheet .handle{width:38px;height:4px;border-radius:99px;background:#d7dde8;margin:0 auto 14px;}
+  .sheet .sfile{display:flex;gap:12px;align-items:center;margin-bottom:14px;}
+  .sheet .sfile .fname{white-space:normal;word-break:break-all;font-size:14px;}
+  .kv{display:flex;justify-content:space-between;font-size:12.5px;padding:8px 0;border-bottom:1px solid #f1f3f8;}
+  .kv span:first-child{color:#8a94a6;}
+  .kv span:last-child{font-weight:500;max-width:220px;text-align:right;word-break:break-all;}
+  .sheet .btns{display:flex;gap:10px;margin-top:16px;}
+  .sheet .btns button{flex:1;border:none;border-radius:12px;padding:11px 0;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;}
+  .btn-pri{background:var(--primary);color:#fff;}
+  .btn-ghost{background:#eef2f7;color:#374151;}
+  .btn-danger{background:var(--red-soft);color:var(--red);}
+
+  .caption{margin-top:12px;font-size:12.5px;color:var(--sub);max-width:372px;}
+  .caption b{color:#334155;}
+  .side{flex:1;min-width:300px;}
+  .side h4{margin:0 0 6px;font-size:15px;}
+  .side ul{margin:0 0 14px;padding-left:18px;font-size:13.5px;color:#374151;}
+  .side li{margin-bottom:5px;}
+  .side .tip{background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:12.5px;color:#475569;}
+
+  .flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 4px;}
+  .flow .st{background:#f1f5ff;border:1px solid #d6e0ff;color:#2743c7;font-size:12px;padding:6px 12px;border-radius:10px;font-weight:600;}
+  .flow .ar{color:#94a3b8;font-size:14px;}
+  .flow .st.g{background:var(--green-soft);border-color:#bde9d3;color:#0f7a4f;}
+  .flow .st.r{background:var(--red-soft);border-color:#f7c6c7;color:#b42318;}
+
+  .arch{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px;}
+  .arch .layer{background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:12.5px;}
+  .arch .layer b{display:block;font-size:12.5px;color:var(--primary);margin-bottom:4px;}
+  @media(max-width:860px){.arch{grid-template-columns:1fr 1fr;}}
+  code{background:#f1f5f9;border-radius:5px;padding:1px 6px;font-size:12.5px;color:#0f172a;font-family:Consolas,Menlo,monospace;}
+  pre{background:#0f172a;color:#e2e8f0;border-radius:14px;padding:16px 18px;overflow-x:auto;font-size:12.5px;line-height:1.6;}
+  pre code{background:none;padding:0;color:inherit;}
+  .tree{font-family:Consolas,Menlo,monospace;font-size:12.5px;line-height:1.75;color:#334155;background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:14px 16px;white-space:pre;}
+  footer{margin-top:26px;text-align:center;font-size:12px;color:#94a3b8;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <div class="tag">ANDROID · 设计文档 V1.0</div>
+  <h1>时迹 TimeTrace · 安卓存储管家</h1>
+  <p>把手机里下载的东西按时间排成一条线，顺带看清每一 GB 去哪了。文档包含功能清单、可点击的界面原型、交互流程与技术方案。</p>
+  <div class="meta">
+    <span>平台：Android 8.0+（minSdk 26 / target 34）</span>
+    <span>技术栈：Kotlin + Jetpack Compose + Material 3</span>
+    <span>日期：2026-12-29</span>
+  </div>
+</header>
+
+<nav class="toc">
+  <a href="#s1">1 产品定位</a>
+  <a href="#s2">2 功能清单</a>
+  <a href="#s3">3 界面原型（可点击）</a>
+  <a href="#s4">4 交互流程</a>
+  <a href="#s5">5 技术方案</a>
+  <a href="#s6">6 工程结构</a>
+  <a href="#s7">7 版本规划</a>
+</nav>
+
+<section id="s1">
+  <h2><span class="num">1</span>产品定位</h2>
+  <p class="lead">一句话：<b>一个以“时间”为第一视角的下载文件管理器 + 轻量空间清理工具。</b></p>
+  <div class="grid2">
+    <div>
+      <h3>要解决的问题</h3>
+      <ul style="margin:0;padding-left:18px;font-size:13.5px;color:#374151;">
+        <li>下载目录越堆越乱，系统文件管理器只按名字排，找不到“我昨天刚下的那个东西”。</li>
+        <li>微信、浏览器、Telegram 各自有下载目录，散落在不同位置。</li>
+        <li>不知道空间被谁吃了，重复文件、大文件、空文件夹没人管。</li>
+      </ul>
+    </div>
+    <div>
+      <h3>设计原则</h3>
+      <ul style="margin:0;padding-left:18px;font-size:13.5px;color:#374151;">
+        <li><b>时间优先</b>：打开就是按修改时间倒序的时间轴，默认落在“今天/昨天/本周”。</li>
+        <li><b>看得懂</b>：每项都标清楚大小、时间、来源目录。</li>
+        <li><b>删得稳</b>：批量操作先确认，结果逐个校验，失败明确告知。</li>
+        <li><b>不打扰</b>：无广告、无后台常驻、不联网上传任何文件信息。</li>
+      </ul>
+    </div>
+  </div>
+  <div class="note"><b>范围说明：</b>“手机内存”按大众语境理解为机身存储（ROM）中的文件与空间；同时额外提供一个运行内存（RAM）信息卡片，只读展示，不做杀进程等激进行为。</div>
+</section>
+
+<section id="s2">
+  <h2><span class="num">2</span>功能清单</h2>
+  <p class="lead">P0 = 首版必做；P1 = 首版包含但可简化；P2 = 预留扩展。</p>
+  <table>
+    <thead><tr><th style="width:120px;">模块</th><th style="width:170px;">功能</th><th>说明</th><th style="width:64px;">优先级</th></tr></thead>
+    <tbody>
+      <tr><td rowspan="5">时间轴</td><td>按时间倒序列表</td><td>扫描主存储（跳过 Android/data、隐藏目录），所有文件按修改时间从新到旧排列</td><td><span class="pill p0">P0</span></td></tr>
+      <tr><td>时间分组</td><td>自动分为 今天 / 昨天 / 本周 / 本月 / 今年 / 更早，每组显示项数与合计大小</td><td><span class="pill p0">P0</span></td></tr>
+      <tr><td>来源标签</td><td>识别 下载 / 微信 / QQ / Telegram / 浏览器 / 相册 / 文档 等来源并打标签</td><td><span class="pill p0">P0</span></td></tr>
+      <tr><td>排序切换</td><td>时间倒序（默认）/ 时间正序 / 体积从大到小 / 名称</td><td><span class="pill p0">P0</span></td></tr>
+      <tr><td>类型筛选</td><td>顶部横向 chips：全部、图片、视频、音频、文档、安装包、压缩包、其他</td><td><span class="pill p0">P0</span></td></tr>
+
+      <tr><td rowspan="3">搜索</td><td>关键字搜索</td><td>文件名不区分大小写模糊匹配，可与类型筛选叠加</td><td><span class="pill p0">P0</span></td></tr>
+      <tr><td>搜索历史</td><td>保留最近 8 条搜索词，可一键清除</td><td><span class="pill p1">P1</span></td></tr>
+      <tr><td>按时间跳转</td><td>搜索/筛选结果同样按当前排序展示</td><td><span class="pill p1">P1</span></td></tr>
+
+      <tr><td rowspan="4">分类</td><td>类型总览网格</td><td>7 大类卡片：数量 + 占用大小，点击进入该类文件列表</td><td><span class="pill p0">P0</span></td></tr>
+      <tr><td>分类内排序</td><td>复用时间轴列表，支持排序切换与多选</td><td><span class="pill p0">P0</span></td></tr>
+      <tr><td>安装包专区</td><td>APK 单独一类，便于清理已安装的安装包</td><td><span class="pill p0">P0</span></td></tr>
+      <tr><td>安装包版本信息</td><td>读取 APK 包名与版本（P2）</td><td><span class="pill p2">P2</span></td></tr>
+
+      <tr><td rowspan="4">文件操作</td><td>打开文件</td><td>通过 FileProvider 调起系统默认应用打开</td><td><span class="pill p0">P0</span></td></tr>
+      <tr><td>详情面板</td><td>底部弹层：完整路径、大小、修改时间、类型、来源，支持复制路径</td><td><span class="pill p0">P0</span></td></tr>
+      <tr><td>重命名</td><td>详情弹层内修改文件名：校验空名、非法字符（/ \）、同目录重名；成功后更新列表、分类与缩略图缓存，并通知媒体库</td><td><span class="pill p0">P0</span></td></tr>
+      <tr><td>批量多选</td><td>长按或点“选择”进入多选，支持全选、反选、批量删除</td><td><span class="pill p0">P0</span></td></tr>
+      <tr><td>批量压缩</td><td>多选文件后打包为一个 ZIP 保存到 Download 目录：可自定义压缩包名、显示进度与当前文件、支持中途取消（自动删除半成品），重名条目自动加序号</td><td><span class="pill p0">P0</span></td></tr>
+      <tr><td>分享</td><td>单文件 / 多文件系统分享（ACTION_SEND / SEND_MULTIPLE）</td><td><span class="pill p1">P1</span></td></tr>
+
+      <tr><td rowspan="4">空间概览</td><td>存储容量条</td><td>总容量 / 已用 / 可用（StatFs），按类型分段着色</td><td><span class="pill p0">P0</span></td></tr>
+      <tr><td>类型占比</td><td>图片/视频/音频/文档/安装包/压缩包/其他 的占用排行与百分比</td><td><span class="pill p0">P0</span></td></tr>
+      <tr><td>目录占用排行</td><td>按一级/二级目录聚合占用，Top 8 横向条形图</td><td><span class="pill p0">P0</span></td></tr>
+      <tr><td>RAM 信息卡</td><td>读取 ActivityManager.MemoryInfo，展示可用/总计，只读</td><td><span class="pill p1">P1</span></td></tr>
+
+      <tr><td rowspan="4">清理工具</td><td>大文件排行</td><td>Top 20 按体积倒序，快速定位空间大户</td><td><span class="pill p0">P0</span></td></tr>
+      <tr><td>重复文件检测</td><td>同大小分组 → 抽样 SHA-256（前 64KB）确认，展示每组可释放空间，保留一份其余删除</td><td><span class="pill p1">P1</span></td></tr>
+      <tr><td>空文件夹清理</td><td>递归识别没有任何文件的目录，一键删除</td><td><span class="pill p1">P1</span></td></tr>
+      <tr><td>跳转系统存储设置</td><td>打开系统“存储”页面，方便查看应用占用</td><td><span class="pill p1">P1</span></td></tr>
+
+      <tr><td rowspan="2">基础</td><td>缩略图开关</td><td>工具页开关控制图片 / 视频是否显示缩略图：图片降采样解码、视频取首帧，内存 LruCache 缓存（24 MB），关闭后回退类型图标，开关持久化到本地设置</td><td><span class="pill p0">P0</span></td></tr>
+      <tr><td>权限引导</td><td>Android 11+ 引导“所有文件访问权限”；10 及以下申请读写权限；未授权时展示引导页</td><td><span class="pill p0">P0</span></td></tr>
+      <tr><td>手动刷新 & 扫描进度</td><td>扫描在 IO 线程执行，实时显示进度与文件计数，可随时重新扫描</td><td><span class="pill p0">P0</span></td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="s3">
+  <h2><span class="num">3</span>界面原型（可点击）</h2>
+  <p class="lead">下面是一台可操作的“手机”：点底部四个 Tab 切换页面；点文件看详情弹层；点右上角「选择」进入多选；点分类卡片进入该类列表。原型数据为演示数据，实机界面结构一致。</p>
+  <div class="proto">
+    <div class="phone-col">
+      <div class="phone">
+        <div class="screen" id="screen">
+          <div class="statusbar"><span>15:51</span><span>5G ▮▮▮ 86%</span></div>
+          <div class="appbar">
+            <div class="title" id="pageTitle">时间轴<small id="pageSub">共 3,271 个文件 · 更新于 15:51</small></div>
+            <div class="acts" id="pageActs"></div>
+          </div>
+          <div class="body" id="pageBody"></div>
+          <div class="bottombar" id="bottomBar"></div>
+          <div class="selbar" id="selBar">
+            <span id="selInfo">已选 0 项 · 0 MB</span>
+            <span><span class="cancel" onclick="exitSelect()">取消</span><button class="zip" onclick="fakeCompress()">压缩</button><button class="del" onclick="fakeDelete()">删除</button></span>
+          </div>
+          <div class="sheet-mask" id="sheetMask" onclick="if(event.target===this)closeSheet()">
+            <div class="sheet" id="sheet"></div>
+          </div>
+        </div>
+      </div>
+      <div class="caption" id="caption"></div>
+    </div>
+    <div class="side" id="side">
+      <h4>页面说明</h4>
+      <ul id="sideList"></ul>
+      <div class="tip">提示：原型中的“删除”是模拟操作，只会在演示数据里移除条目，不会影响任何真实文件。</div>
+    </div>
+  </div>
+</section>
+
+<section id="s4">
+  <h2><span class="num">4</span>关键交互流程</h2>
+
+  <h3>4.1 首次启动 · 权限引导</h3>
+  <div class="flow">
+    <span class="st">启动 App</span><span class="ar">→</span>
+    <span class="st">检测权限</span><span class="ar">→</span>
+    <span class="st r">未授权</span><span class="ar">→</span>
+    <span class="st">权限说明页</span><span class="ar">→</span>
+    <span class="st">点击“去授权”</span><span class="ar">→</span>
+    <span class="st">系统设置 / 权限弹窗</span><span class="ar">→</span>
+    <span class="st g">返回 App 自动开始扫描</span>
+  </div>
+  <div class="note">Android 11+ 打开 <code>ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION</code>；Android 10 及以下弹 <code>READ/WRITE_EXTERNAL_STORAGE</code>。授权页用“为什么需要这个权限”三句话说明，不直接冷冰冰弹系统框。</div>
+
+  <h3>4.2 扫描流程</h3>
+  <div class="flow">
+    <span class="st">遍历主存储目录</span><span class="ar">→</span>
+    <span class="st">跳过 Android/ 与隐藏目录</span><span class="ar">→</span>
+    <span class="st">收集元数据</span><span class="ar">→</span>
+    <span class="st">按扩展名分类 + 识别来源</span><span class="ar">→</span>
+    <span class="st">按修改时间倒序</span><span class="ar">→</span>
+    <span class="st g">更新 UI（进度 0→100%）</span>
+  </div>
+  <div class="warn">扫描为纯本地 IO，不读取文件内容（重复检测除外，只读前 64KB 计算哈希）。单次扫描上限 30,000 个文件，超过后停止并提示。</div>
+
+  <h3>4.3 批量删除流程</h3>
+  <div class="flow">
+    <span class="st">长按/点“选择”</span><span class="ar">→</span>
+    <span class="st">勾选文件</span><span class="ar">→</span>
+    <span class="st">点“删除”</span><span class="ar">→</span>
+    <span class="st r">二次确认弹窗（列出数量与总大小）</span><span class="ar">→</span>
+    <span class="st">IO 线程逐个删除</span><span class="ar">→</span>
+    <span class="st">通知媒体库刷新</span><span class="ar">→</span>
+    <span class="st g">提示“成功 X 个，失败 Y 个”</span>
+  </div>
+
+  <h3>4.4 重复文件检测流程</h3>
+  <div class="flow">
+    <span class="st">点“开始检测”</span><span class="ar">→</span>
+    <span class="st">按文件大小分组</span><span class="ar">→</span>
+    <span class="st">仅保留 ≥1KB 且组内 ≥2 个的组</span><span class="ar">→</span>
+    <span class="st">读取前 64KB 计算 SHA-256</span><span class="ar">→</span>
+    <span class="st">同哈希归为一组</span><span class="ar">→</span>
+    <span class="st g">展示组与可释放空间，默认每组保留最早一份</span>
+  </div>
+
+  <h3>4.5 批量压缩流程</h3>
+  <div class="flow">
+    <span class="st">多选文件</span><span class="ar">→</span>
+    <span class="st">点“压缩”</span><span class="ar">→</span>
+    <span class="st">确认压缩包名称（默认 压缩包_日期_时间.zip）</span><span class="ar">→</span>
+    <span class="st">IO 线程逐个写入 ZIP</span><span class="ar">→</span>
+    <span class="st">对话框实时显示 文件数 / 百分比 / 当前文件</span><span class="ar">→</span>
+    <span class="st g">完成后新 ZIP 出现在时间轴“今天”分组顶部，并提示压缩前后大小</span>
+  </div>
+  <div class="note">压缩包保存在 <code>/storage/emulated/0/Download/</code>；同名文件已存在时自动追加 <code>_2</code>、<code>_3</code>；不同目录的同名文件在 ZIP 内自动加序号；中途取消会删除未完成的 ZIP。</div>
+</section>
+
+<section id="s5">
+  <h2><span class="num">5</span>技术方案</h2>
+
+  <h3>5.1 架构分层</h3>
+  <div class="arch">
+    <div class="layer"><b>UI 层</b>Compose + Material3<br>4 个主页面、详情底部弹层、多选栏</div>
+    <div class="layer"><b>状态层</b>StorageViewModel<br>StateFlow&lt;UiState&gt; 单一数据源</div>
+    <div class="layer"><b>数据层</b>StorageScanner / StorageRepository<br>扫描、分类、统计、删除、去重</div>
+    <div class="layer"><b>系统层</b>File API / StatFs / FileProvider / ActivityManager<br>权限与系统能力</div>
+  </div>
+
+  <h3>5.2 数据模型</h3>
+  <pre><code>enum class FileCategory(val label: String) { IMAGE, VIDEO, AUDIO, DOCUMENT, APK, ARCHIVE, OTHER }
+
+data class FileItem(
+    val path: String,
+    val name: String,
+    val size: Long,
+    val lastModified: Long,
+    val category: FileCategory,
+    val ext: String,
+    val source: String      // 来源标签：下载 / 微信 / 浏览器 / 相册 ...
+)
+
+data class DuplicateGroup(val hash: String, val items: List&lt;FileItem&gt;) {
+    val wastedBytes: Long get() = items.drop(1).sumOf { it.size }
+}
+
+data class UiState(
+    val scanning: Boolean = false,
+    val progress: Int = 0,
+    val files: List&lt;FileItem&gt; = emptyList(),
+    val totalBytes: Long = 0, val usedBytes: Long = 0, val availBytes: Long = 0,
+    val todayCount: Int = 0, val todayBytes: Long = 0,
+    val dirUsage: List&lt;DirUsage&gt; = emptyList(),
+    val duplicates: List&lt;DuplicateGroup&gt; = emptyList(),
+    val emptyDirs: List&lt;String&gt; = emptyList(),
+    val ramAvail: Long = 0, val ramTotal: Long = 0,
+    val hasPermission: Boolean = false,
+    val message: String? = null
+)</code></pre>
+
+  <h3>5.3 权限方案</h3>
+  <table>
+    <thead><tr><th style="width:170px;">系统版本</th><th>声明</th><th>获取方式</th></tr></thead>
+    <tbody>
+      <tr><td>Android 11+ (API 30+)</td><td><code>MANAGE_EXTERNAL_STORAGE</code></td><td>跳转“所有文件访问权限”设置页，<code>Environment.isExternalStorageManager()</code> 校验</td></tr>
+      <tr><td>Android 8–10 (API 26–29)</td><td><code>READ_EXTERNAL_STORAGE</code> / <code>WRITE_EXTERNAL_STORAGE</code></td><td>运行时权限弹窗；Android 10 额外开启 <code>requestLegacyExternalStorage</code></td></tr>
+      <tr><td>文件分享/打开</td><td>FileProvider（无需权限）</td><td><code>AndroidManifest</code> 注册，<code>file_paths.xml</code> 映射 external-path</td></tr>
+    </tbody>
+  </table>
+
+  <h3>5.4 扫描与分类策略</h3>
+  <table>
+    <thead><tr><th style="width:150px;">项目</th><th>策略</th></tr></thead>
+    <tbody>
+      <tr><td>扫描根目录</td><td><code>/storage/emulated/0</code></td></tr>
+      <tr><td>跳过目录</td><td><code>Android/</code>、<code>obb/</code>、以 <code>.</code> 开头的隐藏目录</td></tr>
+      <tr><td>最大深度 / 文件上限</td><td>8 层 / 30,000 个文件</td></tr>
+      <tr><td>分类规则</td><td>按扩展名：图片 jpg/png/gif/webp/heic…；视频 mp4/mkv/avi/mov…；音频 mp3/flac/wav/aac…；文档 pdf/doc/docx/xls/xlsx/ppt/pptx/txt/md/epub…；安装包 apk/apks/xapk；压缩包 zip/rar/7z/tar/gz/iso…；其余为其他</td></tr>
+      <tr><td>来源识别</td><td>路径含 Download→下载，WeiXin/WeChat→微信，Tencent/QQ→QQ，Telegram→Telegram，DCIM/Pictures→相册，Documents→文档，否则取一级目录名</td></tr>
+      <tr><td>时间分组</td><td>基于 <code>lastModified</code> 与当前日历日比较：今天 / 昨天 / 本周（7 天内）/ 本月 / 今年 / 更早</td></tr>
+      <tr><td>删除后刷新</td><td><code>MediaScannerConnection.scanFile</code> 通知媒体库</td></tr>
+    </tbody>
+  </table>
+
+  <h3>5.5 性能与边界</h3>
+  <ul style="font-size:13.5px;color:#374151;">
+    <li>扫描、去重、删除全部在 <code>Dispatchers.IO</code> 执行，UI 只收进度与结果。</li>
+    <li>文件列表用 <code>LazyColumn</code> + 稳定 key，千级条目滚动无压力。</li>
+    <li>重复检测只对同大小组内文件读前 64KB，避免整盘读大文件；单组上限 20 个文件。</li>
+    <li>删除前二次确认；删除结果按文件统计成功/失败，不静默失败。</li>
+  </ul>
+</section>
+
+<section id="s6">
+  <h2><span class="num">6</span>工程结构</h2>
+  <div class="tree">TimeTrace/
+├─ settings.gradle.kts
+├─ build.gradle.kts
+├─ gradle.properties
+├─ gradle/wrapper/gradle-wrapper.properties
+└─ app/
+   ├─ build.gradle.kts
+   └─ src/main/
+      ├─ AndroidManifest.xml
+      ├─ res/xml/file_paths.xml
+      ├─ res/values/{strings,colors,themes}.xml
+      └─ java/com/timetrace/storage/
+         ├─ MainActivity.kt
+         ├─ data/FileModels.kt          // 数据模型、分类、来源、时间分组、格式化
+         ├─ data/StorageScanner.kt      // 目录遍历、分类统计、目录占用
+         ├─ data/StorageRepository.kt   // 权限、删除、重复检测、空目录、分享 Intent
+         ├─ ui/StorageViewModel.kt      // UiState、筛选/排序/选择状态、扫描任务
+         ├─ ui/AppRoot.kt               // 底部导航、多选栏、详情弹层、权限引导
+         ├─ ui/theme/Theme.kt           // 配色与主题
+         ├─ ui/components/Common.kt     // 文件行、分组头、类型图标、空状态
+         └─ ui/screens/{Timeline,Category,Overview,Tools,Detail}*.kt</div>
+  <div class="note">构建：用 Android Studio 打开 <code>TimeTrace/</code> 目录，等待 Gradle 同步后直接运行到手机或模拟器（首次同步会自动下载 Gradle 8.7 与依赖）。命令行可用 <code>gradle wrapper</code> 生成 wrapper 后执行 <code>./gradlew assembleDebug</code>。</div>
+</section>
+
+<section id="s7">
+  <h2><span class="num">7</span>版本规划</h2>
+  <table>
+    <thead><tr><th style="width:90px;">版本</th><th>内容</th></tr></thead>
+    <tbody>
+      <tr><td><b>v1.0（本次交付）</b></td><td>时间轴、时间分组、来源标签、排序/筛选、搜索、分类总览、空间概览、目录占用、RAM 卡片、大文件排行、重复检测、空文件夹清理、多选批量删除、批量压缩为 ZIP、重命名、缩略图开关、文件详情/打开/分享、权限引导</td></tr>
+      <tr><td>v1.1（预留）</td><td>回收站（删除先进应用私有目录，可恢复）、搜索历史、APK 版本信息、按来源目录筛选</td></tr>
+      <tr><td>v1.2（预留）</td><td>微信/QQ 专清、相似图片识别、导出清理报告、桌面小组件</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<footer>时迹 TimeTrace · 设计文档 v1.0 · 2026-12-29</footer>
+</div>
+
+<script>
+/* ================= 演示数据 ================= */
+const CAT = {
+  image:{label:'图片', short:'图', bg:'#e2f6ec', fg:'#0f7a4f'},
+  video:{label:'视频', short:'视', bg:'#efeaff', fg:'#5b3df5'},
+  audio:{label:'音频', short:'音', bg:'#dff6f9', fg:'#0b7c8c'},
+  document:{label:'文档', short:'文', bg:'#e8eeff', fg:'#2743c7'},
+  apk:{label:'安装包', short:'APK', bg:'#fef3d9', fg:'#a16207'},
+  archive:{label:'压缩包', short:'压', bg:'#fde8e8', fg:'#b42318'},
+  other:{label:'其他', short:'他', bg:'#eef2f7', fg:'#475569'}
+};
+const SOURCES = ['下载','微信','浏览器','相册','Telegram','文档','QQ'];
+const now = Date.now();
+const H = 3600e3, D = 24*H;
+const files = [
+  {id:1, name:'考研数学一_2027真题解析.pdf', size:18.4e6, t:now-0.2*H, cat:'document', src:'下载', path:'/storage/emulated/0/Download/考研数学一_2027真题解析.pdf'},
+  {id:2, name:'WeiXin_20261229141022.jpg', size:2.1e6, t:now-1.7*H, cat:'image', src:'微信', path:'/storage/emulated/0/Pictures/WeiXin/WeiXin_20261229141022.jpg'},
+  {id:3, name:'node-v22.11.0-x64.msi', size:28.7e6, t:now-4.6*H, cat:'other', src:'浏览器', path:'/storage/emulated/0/Download/node-v22.11.0-x64.msi'},
+  {id:4, name:'高数强化班第12讲.mp4', size:486e6, t:now-17*H, cat:'video', src:'下载', path:'/storage/emulated/0/Download/高数强化班第12讲.mp4'},
+  {id:5, name:'android-studio-2024.1.2.zip', size:1.02e9, t:now-20*H, cat:'archive', src:'下载', path:'/storage/emulated/0/Download/android-studio-2024.1.2.zip'},
+  {id:6, name:'数据结构笔记.docx', size:340e3, t:now-2*D, cat:'document', src:'文档', path:'/storage/emulated/0/Documents/数据结构笔记.docx'},
+  {id:7, name:'quark_installer.apk', size:96e6, t:now-3*D, cat:'apk', src:'浏览器', path:'/storage/emulated/0/Download/quark_installer.apk'},
+  {id:8, name:'语音备忘录_1226.m4a', size:12.3e6, t:now-3*D, cat:'audio', src:'相册', path:'/storage/emulated/0/Recordings/语音备忘录_1226.m4a'},
+  {id:9, name:'photo_backup.rar', size:512e6, t:now-12*D, cat:'archive', src:'下载', path:'/storage/emulated/0/Download/photo_backup.rar'},
+  {id:10, name:'IMG_20261120_183012.jpg', size:4.8e6, t:now-39*D, cat:'image', src:'相册', path:'/storage/emulated/0/DCIM/Camera/IMG_20261120_183012.jpg'},
+  {id:11, name:'resume_final_v3.pdf', size:820e3, t:now-70*D, cat:'document', src:'文档', path:'/storage/emulated/0/Documents/resume_final_v3.pdf'},
+  {id:12, name:'ubuntu-24.04-desktop.iso', size:5.2e9, t:now-120*D, cat:'archive', src:'下载', path:'/storage/emulated/0/Download/ubuntu-24.04-desktop.iso'}
+];
+const cats = [
+  {key:'image', n:128, s:2.4e9}, {key:'video', n:23, s:6.8e9}, {key:'audio', n:41, s:320e6},
+  {key:'document', n:87, s:180e6}, {key:'apk', n:12, s:1.9e9}, {key:'archive', n:9, s:2.1e9}, {key:'other', n:60, s:410e6}
+];
+const dirs = [
+  {n:'Download', s:18.6e9}, {n:'DCIM', s:12.4e9}, {n:'Android', s:9.8e9},
+  {n:'WeiXin', s:6.2e9}, {n:'Telegram', s:4.1e9}, {n:'Documents', s:1.2e9}
+];
+const STORAGE = {total:128e9, used:96.4e9, avail:31.6e9};
+
+/* ================= 工具函数 ================= */
+function fmt(b){
+  if(b >= 1e9) return (b/1e9).toFixed(2)+' GB';
+  if(b >= 1e6) return (b/1e6).toFixed(1)+' MB';
+  if(b >= 1e3) return (b/1e3).toFixed(0)+' KB';
+  return b+' B';
+}
+function timeAgo(t){
+  const d = now - t;
+  if(d < 60e3) return '刚刚';
+  if(d < H) return Math.floor(d/60e3)+' 分钟前';
+  if(d < D) return Math.floor(d/H)+' 小时前';
+  if(d < 2*D) return '昨天 '+new Date(t).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'});
+  return new Date(t).toLocaleDateString('zh-CN',{month:'2-digit',day:'2-digit'})+' '+new Date(t).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'});
+}
+function groupOf(t){
+  const d = now - t;
+  if(d < D) return '今天';
+  if(d < 2*D) return '昨天';
+  if(d < 7*D) return '本周';
+  if(d < 30*D) return '本月';
+  if(d < 365*D) return '今年';
+  return '更早';
+}
+function iconHTML(cat){
+  const c = CAT[cat];
+  return `<div class="ficon" style="background:${c.bg};color:${c.fg}">${c.short}</div>`;
+}
+
+/* ================= 状态 ================= */
+let tab = 'timeline';
+let catFilter = 'all';
+let sortMode = 'timeDesc';
+let selectMode = false;
+let selected = new Set();
+let categoryView = null;      // 进入某个分类后的列表
+let searchText = '';
+let currentSheetFile = null;
+let toastTimer = null;
+
+const PAGES = {
+  timeline: {
+    title:'时间轴', sub:'共 3,271 个文件 · 更新于 15:51',
+    acts:`<div class="icon-btn" title="刷新" onclick="toast('已刷新（模拟）')">↻</div><div class="icon-btn" title="多选" onclick="enterSelect()">☑</div>`,
+    side:['<b>时间轴</b>是首页：顶部容量卡 + 搜索框 + 类型筛选 chips，下面按 今天/昨天/本周/本月/今年/更早 分组。','每行显示类型色块图标、文件名、大小 · 相对时间 · 来源标签。','右上角「选择」进入多选模式，或长按任意文件进入。','点文件打开详情弹层。']
+  },
+  category: {
+    title:'分类', sub:'按文件类型查看占用',
+    acts:'',
+    side:['<b>分类页</b>用 2 列网格展示 7 大类：数量 + 占用大小。','点任意卡片进入该类文件列表，列表复用时间轴的文件行与多选能力。','返回按钮回到分类网格。']
+  },
+  space: {
+    title:'空间', sub:'存储与内存使用情况',
+    acts:`<div class="icon-btn" title="刷新" onclick="toast('已刷新（模拟）')">↻</div>`,
+    side:['<b>空间页</b>：总容量/已用/可用进度条、类型占比、RAM 卡片、目录占用 Top 排行。','目录占用按一级/二级目录聚合，帮助定位“谁在吃空间”。','RAM 卡只读展示可用/总计，不做清理动作。']
+  },
+  tools: {
+    title:'工具', sub:'清理与维护',
+    acts:'',
+    side:['<b>工具页</b>聚合：大文件排行、重复文件检测、空文件夹清理、系统存储设置。','大文件排行 Top 20 按体积倒序。','重复检测按大小分组 + 前 64KB SHA-256 确认，默认每组保留一份。']
+  }
+};
+
+/* ================= 渲染 ================= */
+function render(){
+  renderAppbar();
+  renderBody();
+  renderBottom();
+  renderSide();
+  updateSelBar();
+}
+
+function renderAppbar(){
+  const p = PAGES[tab];
+  document.getElementById('pageTitle').innerHTML = (categoryView ? '分类 · ' + CAT[categoryView].label : p.title) + `<small>${categoryView ? files.filter(f=>f.cat===categoryView).length + ' 个文件' : p.sub}</small>`;
+  document.getElementById('pageActs').innerHTML = categoryView
+    ? `<div class="icon-btn" title="返回" onclick="categoryView=null;render()">←</div>`
+    : p.acts;
+}
+
+function renderBottom(){
+  const items = [
+    {k:'timeline', ic:'🕘', n:'时间轴'},
+    {k:'category', ic:'🗂️', n:'分类'},
+    {k:'space', ic:'📊', n:'空间'},
+    {k:'tools', ic:'🧹', n:'工具'}
+  ];
+  document.getElementById('bottomBar').innerHTML = items.map(i =>
+    `<div class="nav-item ${tab===i.k?'active':''}" onclick="switchTab('${i.k}')"><span class="ic">${i.ic}</span>${i.n}</div>`
+  ).join('');
+}
+
+function renderBody(){
+  const b = document.getElementById('pageBody');
+  if(tab === 'timeline') b.innerHTML = timelineHTML();
+  else if(tab === 'category') b.innerHTML = categoryView ? fileListHTML(files.filter(f=>f.cat===categoryView), true) : categoryHTML();
+  else if(tab === 'space') b.innerHTML = spaceHTML();
+  else b.innerHTML = toolsHTML();
+  b.scrollTop = 0;
+}
+
+/* ---------- 时间轴 ---------- */
+function timelineHTML(){
+  let list = files.slice();
+  if(catFilter !== 'all') list = list.filter(f => f.cat === catFilter);
+  if(searchText.trim()) list = list.filter(f => f.name.toLowerCase().includes(searchText.trim().toLowerCase()));
+  if(sortMode === 'timeDesc') list.sort((a,b)=>b.t-a.t);
+  if(sortMode === 'timeAsc') list.sort((a,b)=>a.t-b.t);
+  if(sortMode === 'sizeDesc') list.sort((a,b)=>b.size-a.size);
+  if(sortMode === 'name') list.sort((a,b)=>a.name.localeCompare(b.name,'zh'));
+
+  let h = storageCardHTML();
+  h += `<div class="search"><span>🔍</span><input id="searchInput" placeholder="搜索文件名，如：考研 / .pdf" value="${searchText.replace(/"/g,'&quot;')}" oninput="onSearch(this.value)" style="border:none;outline:none;flex:1;font-size:13px;background:transparent;font-family:inherit;"></div>`;
+  h += `<div class="chips">` + [['all','全部'],['image','图片'],['video','视频'],['audio','音频'],['document','文档'],['apk','安装包'],['archive','压缩包'],['other','其他']].map(([k,n]) =>
+    `<span class="chip ${catFilter===k?'active':''}" onclick="catFilter='${k}';render()">${n}</span>`).join('') + `</div>`;
+  h += `<div style="display:flex;justify-content:space-between;align-items:center;margin:2px 2px 2px;font-size:11px;color:#8a94a6;">
+          <span>${list.length} 个结果</span>
+          <span onclick="cycleSort()" style="color:var(--primary);font-weight:600;cursor:pointer;">${sortLabel()} ⇅</span>
+        </div>`;
+
+  if(!list.length){
+    h += `<div style="text-align:center;padding:40px 0;color:#94a3b8;font-size:13px;">没有匹配的文件<br><span style="font-size:11.5px;">换个关键字或筛选条件试试</span></div>`;
+  } else if(sortMode === 'sizeDesc' || sortMode === 'name'){
+    h += list.map(f => fileHTML(f)).join('');
+  } else {
+    const groups = {};
+    const order = ['今天','昨天','本周','本月','今年','更早'];
+    list.forEach(f => { const g = groupOf(f.t); (groups[g] = groups[g] || []).push(f); });
+    order.forEach(g => {
+      if(!groups[g]) return;
+      const sum = groups[g].reduce((a,f)=>a+f.size,0);
+      h += `<div class="group-title">${g}<span>${groups[g].length} 项 · ${fmt(sum)}</span></div>`;
+      h += groups[g].map(f => fileHTML(f)).join('');
+    });
+  }
+  return h;
+}
+function sortLabel(){
+  return {timeDesc:'按时间倒序', timeAsc:'按时间正序', sizeDesc:'按体积从大到小', name:'按名称'}[sortMode];
+}
+function cycleSort(){
+  const arr = ['timeDesc','timeAsc','sizeDesc','name'];
+  sortMode = arr[(arr.indexOf(sortMode)+1)%arr.length];
+  toast('排序：' + sortLabel());
+  render();
+}
+function onSearch(v){ searchText = v; const b = document.getElementById('pageBody'); const st = b.scrollTop; renderBody(); b.scrollTop = st; const inp = document.getElementById('searchInput'); if(inp){ inp.focus(); inp.setSelectionRange(v.length,v.length);} }
+
+function fileHTML(f){
+  const sel = selected.has(f.id);
+  return `<div class="file ${sel?'sel':''}" onclick="onFileClick(${f.id})">
+    ${iconHTML(f.cat)}
+    <div class="fmeta">
+      <div class="fname">${f.name}</div>
+      <div class="fsub">${fmt(f.size)} · ${timeAgo(f.t)} <span class="src">${f.src}</span></div>
+    </div>
+    ${selectMode ? `<div class="fcheck">${sel?'✓':''}</div>` : ''}
+  </div>`;
+}
+
+function storageCardHTML(){
+  const usedPct = (STORAGE.used/STORAGE.total*100).toFixed(0);
+  return `<div class="storage-card">
+    <div class="row1"><span>机身存储</span><span>已用 ${usedPct}%</span></div>
+    <div class="big">${fmt(STORAGE.used)} <small>/ ${fmt(STORAGE.total)}</small></div>
+    <div class="bar">
+      <i style="width:22%;background:#ffd166"></i><i style="width:16%;background:#7c5cff"></i>
+      <i style="width:14%;background:#4cc9f0"></i><i style="width:12%;background:#16a36a"></i>
+      <i style="width:10%;background:#f97316"></i><i style="width:7%;background:#94a3b8"></i>
+      <i style="width:19%;background:rgba(255,255,255,.28)"></i>
+    </div>
+    <div class="legend"><span><b style="background:#ffd166"></b>视频</span><span><b style="background:#7c5cff"></b>图片</span><span><b style="background:#16a36a"></b>其他</span><span><b style="background:rgba(255,255,255,.4)"></b>可用 ${fmt(STORAGE.avail)}</span></div>
+  </div>`;
+}
+
+/* ---------- 分类 ---------- */
+function categoryHTML(){
+  return `<div class="cat-grid">` + cats.map(c => {
+    const m = CAT[c.key];
+    return `<div class="cat-card" onclick="openCategory('${c.key}')">
+      <div class="ic" style="background:${m.bg};color:${m.fg}">${m.short}</div>
+      <div class="nm">${m.label}</div>
+      <div class="ct">${c.n} 项 · ${fmt(c.s)}</div>
+    </div>`;
+  }).join('') + `</div>
+  <div style="margin-top:14px;font-size:11.5px;color:#8a94a6;text-align:center;">共 360 个文件 · 点击卡片查看该类文件</div>`;
+}
+function openCategory(k){ categoryView = k; render(); }
+
+/* ---------- 空间 ---------- */
+function spaceHTML(){
+  const usedPct = (STORAGE.used/STORAGE.total*100).toFixed(1);
+  const maxDir = Math.max(...dirs.map(d=>d.s));
+  const totalCat = cats.reduce((a,c)=>a+c.s,0);
+  let h = storageCardHTML();
+  h += `<div class="ram-card">
+    <div class="hd"><span>运行内存</span><small>可用 5.2 GB / 12 GB</small></div>
+    <div class="ram-bar"><i style="width:43%;background:#3d6bff"></i><i style="width:13%;background:#7c5cff"></i><i style="width:44%;background:#e8edf5"></i></div>
+    <div class="sub"><span>已用 6.8 GB</span><span>可用 5.2 GB</span><span>只读信息</span></div>
+  </div>`;
+  h += `<div class="sec-h">类型占用</div>`;
+  cats.forEach(c => {
+    const m = CAT[c.key];
+    const pct = (c.s/totalCat*100).toFixed(0);
+    h += `<div class="dir-row">
+      <div class="dn" style="display:flex;align-items:center;gap:6px;"><span style="width:8px;height:8px;border-radius:3px;background:${m.fg};display:inline-block;"></span>${m.label}</div>
+      <div class="db"><i style="width:${Math.max(3,pct)}%;background:${m.fg}"></i></div>
+      <div class="dv">${fmt(c.s)}</div>
+    </div>`;
+  });
+  h += `<div class="sec-h">目录占用 Top 6</div>`;
+  dirs.forEach(d => {
+    h += `<div class="dir-row">
+      <div class="dn">${d.n}</div>
+      <div class="db"><i style="width:${(d.s/maxDir*100).toFixed(0)}%"></i></div>
+      <div class="dv">${fmt(d.s)}</div>
+    </div>`;
+  });
+  h += `<div style="margin-top:14px;font-size:11.5px;color:#8a94a6;text-align:center;">已用 ${usedPct}% · 剩余 ${fmt(STORAGE.avail)}</div>`;
+  return h;
+}
+
+/* ---------- 工具 ---------- */
+function toolsHTML(){
+  const tools = [
+    {ic:'📦', bg:'#efeaff', fg:'#5b3df5', t:'大文件排行', s:'Top 20 · 最大 5.2 GB', go:"toast('打开大文件排行（模拟）')"},
+    {ic:'🧬', bg:'#e2f6ec', fg:'#0f7a4f', t:'重复文件检测', s:'6 组重复 · 可释放 1.8 GB', go:"toast('开始检测重复文件（模拟）')"},
+    {ic:'📁', bg:'#fef3d9', fg:'#a16207', t:'空文件夹清理', s:'发现 14 个空目录', go:"toast('扫描空文件夹（模拟）')"},
+    {ic:'⚙️', bg:'#eef2f7', fg:'#475569', t:'系统存储设置', s:'查看各应用占用与清理', go:"toast('跳转系统存储设置（模拟）')"},
+    {ic:'ℹ️', bg:'#dff6f9', fg:'#0b7c8c', t:'关于时迹', s:'v1.0 · 本地运行 · 不联网', go:"toast('时迹 TimeTrace v1.0')"}
+  ];
+  let h = `<div style="font-size:11.5px;color:#8a94a6;margin:4px 2px 10px;">清理与维护</div>`;
+  h += tools.map(t => `<div class="tool" onclick="${t.go}">
+      <div class="tic" style="background:${t.bg};color:${t.fg}">${t.ic}</div>
+      <div class="tt"><b>${t.t}</b><small>${t.s}</small></div>
+      <div class="arrow">›</div>
+    </div>`).join('');
+  h += `<div style="margin-top:16px;background:#f0f6ff;border:1px solid #d6e4ff;border-radius:14px;padding:13px 14px;font-size:12px;color:#3557a8;line-height:1.7;">
+    <b>本周可清理估算</b><br>重复文件 1.8 GB + 空目录 0 B + 已安装安装包 1.2 GB ≈ <b>3.0 GB</b></div>`;
+  return h;
+}
+
+/* ---------- 文件列表（分类内） ---------- */
+function fileListHTML(list, grouped){
+  if(!list.length) return `<div style="text-align:center;padding:40px 0;color:#94a3b8;font-size:13px;">该类目下暂无文件</div>`;
+  if(!grouped) return list.map(f=>fileHTML(f)).join('');
+  const groups = {}; const order = ['今天','昨天','本周','本月','今年','更早'];
+  list.forEach(f => { const g = groupOf(f.t); (groups[g]=groups[g]||[]).push(f); });
+  let h = '';
+  order.forEach(g => {
+    if(!groups[g]) return;
+    const sum = groups[g].reduce((a,f)=>a+f.size,0);
+    h += `<div class="group-title">${g}<span>${groups[g].length} 项 · ${fmt(sum)}</span></div>` + groups[g].map(f=>fileHTML(f)).join('');
+  });
+  return h;
+}
+
+/* ---------- 侧栏说明 ---------- */
+function renderSide(){
+  const p = PAGES[tab];
+  document.getElementById('sideList').innerHTML = p.side.map(s=>`<li>${s}</li>`).join('');
+}
+
+/* ================= 交互 ================= */
+function switchTab(k){ tab = k; categoryView = null; if(k !== 'timeline'){ selectMode = false; selected.clear(); } render(); }
+
+function onFileClick(id){
+  if(selectMode){ toggleSelect(id); return; }
+  openSheet(id);
+}
+function toggleSelect(id){
+  if(selected.has(id)) selected.delete(id); else selected.add(id);
+  renderBody();
+  updateSelBar();
+}
+function enterSelect(){ selectMode = true; selected.clear(); render(); toast('已进入多选模式，点击文件勾选'); }
+function exitSelect(){ selectMode = false; selected.clear(); render(); }
+function updateSelBar(){
+  const bar = document.getElementById('selBar');
+  if(selectMode && selected.size >= 0 && (tab === 'timeline' || categoryView)){
+    bar.classList.add('show');
+    const selFiles = files.filter(f=>selected.has(f.id));
+    const sum = selFiles.reduce((a,f)=>a+f.size,0);
+    document.getElementById('selInfo').textContent = `已选 ${selected.size} 项 · ${fmt(sum)}`;
+  } else {
+    bar.classList.remove('show');
+  }
+}
+function fakeCompress(){
+  if(!selected.size){ toast('请先勾选文件'); return; }
+  const n = selected.size;
+  selected.clear(); selectMode = false;
+  render();
+  toast(`已压缩 ${n} 个文件为 压缩包_日期.zip（模拟）`);
+}
+
+function fakeDelete(){
+  if(!selected.size){ toast('请先勾选文件'); return; }
+  const n = selected.size;
+  for(let i = files.length-1; i >= 0; i--){ if(selected.has(files[i].id)) files.splice(i,1); }
+  selected.clear(); selectMode = false;
+  render();
+  toast(`已删除 ${n} 项（模拟）`);
+}
+
+function openSheet(id){
+  const f = files.find(x=>x.id===id);
+  if(!f) return;
+  currentSheetFile = f;
+  const m = CAT[f.cat];
+  document.getElementById('sheet').innerHTML = `
+    <div class="handle"></div>
+    <div class="sfile">
+      ${iconHTML(f.cat)}
+      <div class="fmeta"><div class="fname">${f.name}</div><div class="fsub">${m.label} · ${fmt(f.size)}</div></div>
+    </div>
+    <div class="kv"><span>大小</span><span>${fmt(f.size)}（${f.size.toLocaleString()} 字节）</span></div>
+    <div class="kv"><span>修改时间</span><span>${new Date(f.t).toLocaleString('zh-CN')}</span></div>
+    <div class="kv"><span>来源</span><span>${f.src}</span></div>
+    <div class="kv"><span>完整路径</span><span style="font-size:11.5px;color:#475569;">${f.path}</span></div>
+    <div class="btns">
+      <button class="btn-pri" onclick="toast('调起系统应用打开（模拟）');closeSheet()">打开</button>
+      <button class="btn-ghost" onclick="toast('已复制路径（模拟）')">复制路径</button>
+      <button class="btn-danger" onclick="deleteOne(${f.id})">删除</button>
+    </div>`;
+  document.getElementById('sheetMask').classList.add('show');
+}
+function closeSheet(){ document.getElementById('sheetMask').classList.remove('show'); }
+function deleteOne(id){
+  const i = files.findIndex(x=>x.id===id);
+  if(i>=0) files.splice(i,1);
+  closeSheet(); render(); toast('已删除（模拟）');
+}
+
+function toast(msg){
+  let el = document.getElementById('toastEl');
+  if(!el){
+    el = document.createElement('div');
+    el.id = 'toastEl';
+    el.style.cssText = 'position:absolute;left:50%;bottom:84px;transform:translateX(-50%);background:#111827;color:#fff;font-size:12px;padding:8px 16px;border-radius:99px;z-index:30;transition:opacity .2s;white-space:nowrap;box-shadow:0 8px 24px -6px rgba(0,0,0,.5);';
+    document.getElementById('screen').appendChild(el);
+  }
+  el.textContent = msg; el.style.opacity = '1';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>{ el.style.opacity = '0'; }, 1600);
+}
+
+/* 初始化 */
+render();
+</script>
+</body>
+</html>
